@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#31070d">
+  <meta name="description" content="SHELITS Project, aplikasi pengiriman pesan dengan tanda tangan digital RSA-PSS dan verifikasi sertifikat X.509.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/script.js" defer></script>
+  <title>SHELITS Project | Digital Signature</title>
+</head>
+<body>
+  <section class="auth-screen" id="auth-screen" aria-label="Autentikasi SHELITS Project">
+    <div class="auth-background" aria-hidden="true">
+      <img src="/shelits-pagoda.webp" alt="">
+    </div>
+
+    <div class="auth-card-wrap">
+      <div class="auth-card">
+        <div class="auth-brand">
+          <span class="auth-brand-rule"></span>
+          <div><strong>SHELITS</strong><small>PROJECT</small></div>
+          <span class="auth-brand-rule"></span>
+        </div>
+
+        <div class="auth-eyebrow" id="auth-eyebrow">DIGITAL SIGNATURE & PKI</div>
+        <h2 id="auth-heading">Masuk ke akun</h2>
+        <p class="auth-description" id="auth-description">Masuk untuk mengirim dan memeriksa pesan bertanda tangan digital.</p>
+
+        <form id="login-form" class="auth-form">
+          <label for="login-username">Username</label>
+          <input id="login-username" name="username" autocomplete="username" placeholder="Contoh: dion" required>
+          <label for="login-password">Password</label>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Masukkan password akun" required>
+          <div class="auth-submit-row">
+            <button class="button button-gold button-wide auth-login-submit" type="submit" id="login-button">Masuk ke SHELITS</button>
+          </div>
+        </form>
+
+        <form id="register-form" class="auth-form" hidden>
+          <div class="auth-form-grid">
+            <div><label for="register-username">Username</label><input id="register-username" name="username" placeholder="dion" minlength="3" maxlength="32" required></div>
+            <div><label for="register-name">Nama lengkap</label><input id="register-name" name="name" placeholder="Dion" minlength="2" maxlength="80" required></div>
+          </div>
+          <label for="register-email">Email akun</label>
+          <input id="register-email" name="email" type="email" placeholder="dion@shelits.local" maxlength="160" required>
+          <label for="register-password">Password akun</label>
+          <input id="register-password" name="password" type="password" placeholder="Minimal 8 karakter" minlength="8" autocomplete="new-password" required>
+          <label for="register-ca-password">Password Root CA</label>
+          <input id="register-ca-password" name="ca_password" type="password" placeholder="Password saat membuat Root CA" autocomplete="current-password" required>
+          <p class="auth-note">Password akun melindungi kunci privat RSA. Database menyimpan hash password, bukan teks aslinya.</p>
+          <button class="button button-red button-wide" type="submit" id="register-button">Daftarkan akun</button>
+        </form>
+
+        <div class="auth-switch" id="auth-switch-login">Belum punya akun? <button type="button" id="show-register">Daftar akun</button></div>
+        <div class="auth-switch" id="auth-switch-register" hidden>Sudah punya akun? <button type="button" id="show-login">Kembali masuk</button></div>
+
+        <section class="auth-setup" id="auth-setup" hidden>
+          <div class="auth-setup-rule"></div>
+          <div class="auth-eyebrow">PENGATURAN AWAL · SEKALI SAJA</div>
+          <h3>Siapkan Root CA</h3>
+          <p>Root CA menerbitkan sertifikat identitas Dion, Paskal, dan pengguna lainnya.</p>
+          <form id="auth-ca-form" class="auth-form">
+            <label for="auth-ca-name">Nama Root CA</label>
+            <input id="auth-ca-name" value="SHELITS Project Root CA" maxlength="80" required>
+            <label for="auth-ca-password">Password Root CA</label>
+            <input id="auth-ca-password" type="password" minlength="8" placeholder="Minimal 8 karakter" required>
+            <label for="auth-ca-confirm">Ulangi password Root CA</label>
+            <input id="auth-ca-confirm" type="password" minlength="8" required>
+            <button class="button button-outline button-wide" type="submit" id="setup-ca-button">Buat Root CA</button>
+          </form>
+        </section>
+
+      </div>
+      <div class="auth-footnote"><span class="status-dot"></span> Aplikasi berjalan secara lokal pada komputer ini.</div>
+    </div>
+    <div id="auth-toast" class="toast" role="status" aria-live="polite"></div>
+  </section>
+
+  <div class="app-shell" id="app-shell" hidden>
+    <aside class="sidebar" id="sidebar">
+      <a class="sidebar-brand" href="#home" data-page-link="home" aria-label="SHELITS beranda">
+        <span><strong>SHELITS</strong><small>PROJECT</small></span>
+      </a>
+      
+      <nav class="side-nav" aria-label="Navigasi utama">
+        <button class="side-link active" data-page-link="home"><span class="side-number">01</span><span>Ringkasan</span></button>
+        <button class="side-link" data-page-link="identity"><span class="side-number">02</span><span>Identitas</span></button>
+        <button class="side-link" data-page-link="compose"><span class="side-number">03</span><span>Kirim pesan</span></button>
+        <button class="side-link" data-page-link="inbox"><span class="side-number">04</span><span>Kotak masuk</span></button>
+        <button class="side-link" data-page-link="pki"><span class="side-number">05</span><span>PKI & sertifikat</span></button>
+        <button class="side-link" data-page-link="lab"><span class="side-number">06</span><span>Lab & panduan</span></button>
+      </nav>
+      <div class="sidebar-account">
+        <div class="sidebar-user">
+          <span class="sidebar-avatar" id="sidebar-avatar">S</span>
+          <span class="sidebar-user-copy"><strong id="sidebar-user-name">Pengguna</strong><small id="sidebar-user-email">akun@shelits.local</small></span>
+        </div>
+        <button class="logout-button" id="logout-button" type="button">Keluar akun</button>
+      </div>
+    </aside>
+    <header class="topbar">
+      <button class="mobile-menu" id="mobile-menu" aria-label="Buka navigasi" aria-expanded="false"><span></span><span></span></button>
+      <div class="topbar-context"><strong id="topbar-page-title">Beranda</strong><span>SHELITS PROJECT</span></div>
+      <div class="topbar-right">
+        <div class="topbar-page-number"><strong id="page-current">01</strong><span>OF 06</span></div>
+      </div>
+    </header>
+    <main class="main-content" id="main-content">
+      <section class="page active home-page" id="page-home" data-page="home">
+        <div class="home-hero">
+          <div class="hero-copy">
+            <div class="eyebrow"><span class="eyebrow-rule"></span> DIGITAL SIGNATURE</div>
+            <h1>SHELITS Project</h1>
+            <p class="hero-description">Kirim pesan dari Dion ke Paskal dengan tanda tangan RSA-PSS, SHA-256, dan sertifikat digital X.509.</p>
+          </div>
+        </div>
+
+        <div class="home-lower">
+          <div class="section-intro">
+            <div>
+              <span class="eyebrow dark"><span class="eyebrow-rule"></span> WORKSPACE</span>
+              <h2>Aktivitas utama</h2>
+            </div>
+            <p>Pilih langkah yang ingin dilakukan.</p>
+          </div>
+          <div class="workflow-grid">
+            <button class="workflow-card" data-page-link="identity">
+              <span class="workflow-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><rect x="3.5" y="4.5" width="17" height="15" rx="2" stroke="currentColor" stroke-width="1.5"/><circle cx="9" cy="10" r="2" stroke="currentColor" stroke-width="1.5"/><path d="M6.5 16c.7-1.5 1.6-2.2 2.5-2.2s1.8.7 2.5 2.2M14.5 9h3M14.5 13h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              </span>
+              <span class="workflow-content">
+                <span class="workflow-number">01 · IDENTITAS</span>
+                <span class="workflow-title">Identitas & sertifikat</span>
+                <span class="workflow-text">Kelola akun, pasangan kunci RSA, dan sertifikat digital.</span>
+                <span class="workflow-link">Buka identitas</span>
+              </span>
+              <span class="workflow-arrow" aria-hidden="true">→</span>
+            </button>
+            <button class="workflow-card" data-page-link="compose">
+              <span class="workflow-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><path d="m4 16.5-.7 3.2 3.2-.7L19 6.5a2.1 2.1 0 0 0-3-3L4 16.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m14.5 5.5 3 3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+              </span>
+              <span class="workflow-content">
+                <span class="workflow-number">02 · PENGIRIMAN</span>
+                <span class="workflow-title">Tanda tangani pesan</span>
+                <span class="workflow-text">Tulis pesan, lampirkan file, lalu kirim dengan RSA-PSS.</span>
+                <span class="workflow-link">Kirim pesan</span>
+              </span>
+              <span class="workflow-arrow" aria-hidden="true">→</span>
+            </button>
+            <button class="workflow-card" data-page-link="inbox">
+              <span class="workflow-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none"><path d="M12 3 19 6v5.2c0 4.6-2.8 7.7-7 9.8-4.2-2.1-7-5.2-7-9.8V6l7-3Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="m8.5 12 2.2 2.2 4.8-5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span class="workflow-content">
+                <span class="workflow-number">03 · VERIFIKASI</span>
+                <span class="workflow-title">Periksa pesan</span>
+                <span class="workflow-text">Periksa tanda tangan dan sertifikat dari pengirim.</span>
+                <span class="workflow-link">Buka kotak masuk</span>
+              </span>
+              <span class="workflow-arrow" aria-hidden="true">→</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="dashboard-strip">
+          <div><span class="metric-label">ROOT CA</span><strong id="home-ca-status">Belum dibuat</strong><small id="home-ca-detail" hidden>Buat Root CA untuk menerbitkan sertifikat.</small></div>
+          <div><span class="metric-label">IDENTITAS</span><strong id="home-identity-count">0</strong></div>
+          <div><span class="metric-label">PESAN TERKIRIM</span><strong id="home-outbox-count">0</strong></div>
+          <div><span class="metric-label">PESAN MASUK</span><strong id="home-inbox-count">0</strong></div>
+        </div>
+      </section>
+
+      <section class="page inner-page" id="page-identity" data-page="identity">
+        <div class="page-heading">
+          <div><div class="eyebrow dark"><span class="eyebrow-rule"></span> PENGELOLAAN KUNCI</div><h2>Identitas digital</h2><p>Identitas dan sertifikat yang terhubung dengan akun yang sedang masuk.</p></div>
+          <div class="page-index">02 <span> OF 06</span></div>
+        </div>
+        <div class="two-column identity-layout">
+          <article class="panel account-identity-panel">
+            <div class="panel-topline"><span>AKUN YANG SEDANG MASUK</span><span class="panel-code">RSA 2048</span></div>
+            <div class="account-profile-mark" id="identity-profile-mark">D</div>
+            <h3 id="identity-profile-name">Nama pengguna</h3>
+            <p class="panel-description" id="identity-profile-email">email@shelits.local</p>
+            <div class="account-profile-details" id="identity-profile-details"></div>
+            <div class="notice notice-gold"><strong>Identitas otomatis</strong><span>Setiap akun memperoleh pasangan kunci RSA, CSR, dan sertifikat X.509 saat didaftarkan. Password akun melindungi kunci privatnya.</span></div>
+          </article>
+          <article class="panel list-panel">
+            <div class="panel-topline"><span>IDENTITAS TERSIMPAN</span><span class="count-chip" id="identity-count">0</span></div>
+            <h3>Daftar penanda tangan</h3>
+            <p class="panel-description">Unduh sertifikat publik untuk dibagikan kepada penerima. Kunci privat tidak pernah disertakan.</p>
+            <div id="identity-list" class="identity-list">
+              <div class="empty-state"><strong>Belum ada identitas</strong><span>Buat identitas pertama setelah Root CA tersedia.</span></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="page inner-page" id="page-compose" data-page="compose">
+        <div class="page-heading">
+          <div><div class="eyebrow dark"><span class="eyebrow-rule"></span> RUANG PENGIRIM</div><h2>Tulis pesan</h2><p>Tulis pesan untuk penerima dan tanda tangani sebelum dikirim.</p></div>
+          <div class="page-index">03 <span> OF 06</span></div>
+        </div>
+        <div class="two-column compose-layout">
+          <article class="panel compose-panel">
+            <div class="panel-topline"><span>PESAN BARU</span><span class="panel-code">SIGNED PACKAGE</span></div>
+            <form id="compose-form" class="form-stack">
+              <label for="compose-sender">Identitas pengirim</label>
+              <select id="compose-sender" required><option value="">Pilih identitas</option></select>
+              <label for="compose-recipient">Email penerima</label>
+              <input id="compose-recipient" type="email" list="recipient-options" placeholder="paskal@shelits.local" required maxlength="160"><datalist id="recipient-options"></datalist>
+              <label for="compose-subject">Subjek</label>
+              <input id="compose-subject" maxlength="120" value="Pesan bertanda tangan" required>
+              <label for="compose-message">Isi pesan</label>
+              <textarea id="compose-message" rows="7" maxlength="50000" placeholder="Tulis pesan yang akan ditandatangani..." required></textarea>
+              <div class="attachment-field">
+                <div><strong>Lampiran</strong><span>PDF, DOCX, XLSX, PPTX, gambar, ZIP, TXT, dan format lain · maksimal 4 MB. Isi lampiran ikut ditandatangani.</span></div>
+                <label class="file-button" for="compose-attachment">Pilih berkas</label>
+                <input id="compose-attachment" type="file" hidden>
+              </div>
+              <div id="attachment-name" class="selected-file" hidden></div>
+              <label for="compose-password">Password akun / kunci privat</label>
+              <input id="compose-password" type="password" placeholder="Masukkan password akun pengirim" required autocomplete="current-password">
+              <p class="field-note">Gunakan password akun yang sedang masuk. Password dipakai untuk membuka kunci privat terenkripsi saat tanda tangan dibuat.</p>
+              <button class="button button-red button-wide" type="submit" id="sign-send-button">Tanda tangani dan siapkan paket </button>
+            </form>
+          </article>
+          <aside class="compose-aside">
+            <div class="signature-card">
+              <div class="signature-card-head"><span>METODE TANDA TANGAN</span><span class="seal-stamp">S</span></div>
+              <h3>RSA-PSS</h3>
+              <p>Skema tanda tangan probabilistik yang ditentukan dalam modul praktikum.</p>
+              <dl class="parameter-list">
+                <div><dt>Ukuran kunci</dt><dd>2048 bit</dd></div>
+                <div><dt>Fungsi hash</dt><dd>SHA-256</dd></div>
+                <div><dt>Mask generation</dt><dd>MGF1 · SHA-256</dd></div>
+                <div><dt>Panjang salt</dt><dd>32 byte</dd></div>
+                <div><dt>Format utama</dt><dd>.txt</dd></div>
+              </dl>
+            </div>
+            <div class="notice notice-dark"><strong>Yang ditandatangani</strong><span>Nama dan email pengirim, penerima, subjek, isi pesan, waktu, serta data lampiran. Perubahan pada salah satu bagian akan menggagalkan verifikasi.</span></div>
+            <div id="send-result" class="result-card" hidden></div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="page inner-page" id="page-inbox" data-page="inbox">
+        <div class="page-heading">
+          <div><div class="eyebrow dark"><span class="eyebrow-rule"></span> RUANG PENERIMA</div><h2>Kotak masuk</h2><p>Buka pesan masuk untuk memeriksa sertifikat dan tanda tangan.</p></div>
+          <div class="page-index">04 <span> OF 06</span></div>
+        </div>
+        <div class="inbox-toolbar panel">
+          <div><strong>Impor paket pesan</strong><span>Pilih paket TXT, SIGMSG, atau JSON dari pengirim.</span></div>
+          <label class="button button-outline" for="import-package">Pilih paket</label>
+          <input id="import-package" type="file" accept=".txt,.sigmsg,.json,text/plain,application/json" hidden>
+        </div>
+        <div class="inbox-layout">
+          <article class="panel inbox-list-panel">
+            <div class="panel-topline"><span>DAFTAR PESAN</span><span class="count-chip" id="inbox-count">0</span></div>
+            <div class="box-switch">
+              <button class="box-tab active" data-box="inbox">Masuk</button>
+              <button class="box-tab" data-box="outbox">Terkirim</button>
+            </div>
+            <div id="message-list" class="message-list"><div class="empty-state"><strong>Belum ada pesan</strong><span>Impor paket atau kirim pesan ke identitas lokal.</span></div></div>
+          </article>
+          <article class="panel message-detail-panel" id="message-detail">
+            <div class="detail-empty"><span class="detail-mark">S</span><h3>Pilih sebuah pesan</h3><p>Hasil pemeriksaan sertifikat dan tanda tangan akan tampil di sini.</p></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="page inner-page" id="page-pki" data-page="pki">
+        <div class="page-heading">
+          <div><div class="eyebrow dark"><span class="eyebrow-rule"></span> PUBLIC KEY INFRASTRUCTURE</div><h2>PKI dan sertifikat</h2><p>Kelola Root CA dan sertifikat identitas pengguna.</p></div>
+          <div class="page-index">05 <span> OF 06</span></div>
+        </div>
+        <div class="two-column pki-layout">
+          <article class="panel">
+            <div class="panel-topline"><span>ROOT CERTIFICATE AUTHORITY</span><span class="panel-code">X.509</span></div>
+            <div id="ca-card">
+              <h3>Buat Root CA</h3>
+              <p class="panel-description">Root CA dibuat satu kali untuk menandatangani sertifikat pengguna. Kunci privat CA disimpan terenkripsi.</p>
+              <form id="ca-form" class="form-stack">
+                <label for="ca-name">Nama Root CA</label>
+                <input id="ca-name" maxlength="80" value="SHELITS Project Root CA" required>
+                <label for="ca-password">Password Root CA</label>
+                <input id="ca-password" type="password" minlength="8" placeholder="Minimal 8 karakter" required autocomplete="new-password">
+                <label for="ca-confirm">Ulangi password</label>
+                <input id="ca-confirm" type="password" minlength="8" placeholder="Masukkan kembali password" required autocomplete="new-password">
+                <button class="button button-red button-wide" type="submit">Buat Root CA </button>
+              </form>
+            </div>
+          </article>
+          <article class="panel">
+            <div class="panel-topline"><span>TRUST STORE</span><span class="count-chip" id="trusted-count">0</span></div>
+            <h3>Root CA tepercaya</h3>
+            <p class="panel-description">Penerima harus memperoleh sertifikat Root CA melalui kanal terpisah yang tepercaya. Paket pesan tidak otomatis membuat CA dipercaya.</p>
+            <div id="root-details" class="root-details">
+              <div class="empty-state"><strong>Belum ada Root CA</strong><span>Buat atau impor Root CA untuk memeriksa sertifikat.</span></div>
+            </div>
+            <a class="button button-outline button-wide" id="download-root" href="/api/ca/root/download" hidden>Unduh root_ca_lab.pem</a>
+            <div class="import-root">
+              <label for="import-root-file">Impor Root CA dari berkas PEM</label>
+              <div class="import-row"><input id="import-root-file" type="file" accept=".pem,.crt,.cer" aria-label="Pilih sertifikat Root CA"><button id="import-root-button" class="button button-dark" type="button">Percayai sertifikat</button></div>
+            </div>
+          </article>
+        </div>
+        <article class="panel certificate-panel">
+          <div class="panel-topline"><span>SERTIFIKAT PENGGUNA</span><span class="panel-code">DIGITAL SIGNATURE</span></div>
+          <div id="certificate-list" class="certificate-list"><div class="empty-state"><strong>Belum ada sertifikat pengguna</strong><span>Sertifikat akan muncul setelah identitas dibuat.</span></div></div>
+        </article>
+      </section>
+
+      <section class="page inner-page" id="page-lab" data-page="lab">
+        <div class="page-heading">
+          <div><div class="eyebrow dark"><span class="eyebrow-rule"></span> PRAKTIKUM DAN PENGUJIAN</div><h2>Lab dan panduan</h2><p>Jalankan pengujian dan ikuti alur Dion ke Paskal.</p></div>
+          <div class="page-index">06 <span> OF 06</span></div>
+        </div>
+        <div class="lab-layout">
+          <article class="panel test-panel">
+            <div class="panel-topline"><span>SKENARIO PENGUJIAN</span><span class="panel-code">RSA-PSS · X.509</span></div>
+            <div class="test-heading"><div><h3>Uji tanda tangan dan PKI</h3><p class="panel-description">Pengujian memakai kunci sementara. Identitas dan pesan milikmu tidak diubah.</p></div><button id="run-tests" class="button button-red">Jalankan pengujian </button></div>
+            <div id="test-results" class="test-results"><div class="empty-state"><strong>Pengujian belum dijalankan</strong><span>Jalankan untuk memeriksa tujuh skenario sesuai modul dan pengembangan tugas.</span></div></div>
+          </article>
+          <article class="panel tutorial-panel">
+            <div class="panel-topline"><span>TUTORIAL PRAKTIKUM</span><span class="panel-code">DION → PASKAL</span></div>
+            <h3>Simulasi kirim dan terima pesan</h3>
+            <ol class="tutorial-list">
+              <li><strong>Siapkan Root CA satu kali</strong><span>Buat Root CA sekali. Simpan password-nya untuk pendaftaran akun.</span></li>
+              <li><strong>Daftarkan Dion</strong><span>Daftarkan username dion, nama Dion, email dion@shelits.local, dan password akun. Masukkan password Root CA.</span></li>
+              <li><strong>Daftarkan Paskal</strong><span>Keluar, lalu daftarkan username paskal dengan email paskal@shelits.local.</span></li>
+              <li><strong>Masuk sebagai Dion</strong><span>Login sebagai dion. Buka Kirim pesan dan pilih email Paskal.</span></li>
+              <li><strong>Tanda tangani dan kirim</strong><span>Tulis pesan, masukkan password Dion, lalu tanda tangani dan kirim.</span></li>
+              <li><strong>Masuk sebagai Paskal</strong><span>Logout, lalu login sebagai paskal dan buka Kotak masuk.</span></li>
+              <li><strong>Verifikasi pesan</strong><span>Pilih pesan dan tekan Verifikasi. Pesan diterima jika sertifikat dan tanda tangan valid.</span></li>
+            </ol>
+          </article>
+        </div>
+      </section>
+    </main>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+</body>
+</html>
